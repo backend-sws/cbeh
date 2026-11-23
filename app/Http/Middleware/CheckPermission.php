@@ -33,11 +33,22 @@ class CheckPermission
         }
     
         // Permission to check is derived from the route name
-        // dd($routeName);
         $permissionToCheck = $routeName;
     
         if (!Auth::check()) {
             abort(403, 'Unauthorized action.');
+        }
+
+        // Whitelist helper AJAX endpoints accessible to all authenticated staff
+        $exemptPermissions = [
+            'bed.allbeds',
+            'allbeds',
+            'getCases',
+            'medicines.byCategory',
+            'opd.medicines.byCategory',
+        ];
+        if (in_array($permissionToCheck, $exemptPermissions)) {
+            return $next($request);
         }
     
         $this->createPermissionWithParent($permissionToCheck);

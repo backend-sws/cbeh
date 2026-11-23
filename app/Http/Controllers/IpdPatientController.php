@@ -297,6 +297,9 @@ class IpdPatientController extends Controller
                 'case' => $request->case,
                 'ipd_no' => $request->ipd_no,
                 'assigned_date' => $request->admission_date ?? now(),
+                'status' => 'assigned',
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
 
             DB::commit();
@@ -384,6 +387,34 @@ class IpdPatientController extends Controller
                 'symptoms' => $request->symptoms,
                 'notes' => $request->notes,
             ]);
+
+            // Sync bed in bed_assigns table
+            $activeBedAssign = DB::table('bed_assigns')
+                ->where('ipd_no', $ipdPatient->ipd_no)
+                ->where('status', 'assigned')
+                ->first();
+
+            if ($activeBedAssign) {
+                if ($activeBedAssign->bed_id != $request->bed) {
+                    DB::table('bed_assigns')
+                        ->where('id', $activeBedAssign->id)
+                        ->update([
+                            'bed_id' => $request->bed,
+                            'updated_at' => now(),
+                        ]);
+                }
+            } elseif (!empty($request->bed)) {
+                DB::table('bed_assigns')->insert([
+                    'patient_id' => $request->patient,
+                    'bed_id' => $request->bed,
+                    'case' => $request->case,
+                    'ipd_no' => $request->ipd_no,
+                    'assigned_date' => $request->admission_date ?? now(),
+                    'status' => 'assigned',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
 
             DB::commit();
 

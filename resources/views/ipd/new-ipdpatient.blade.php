@@ -116,7 +116,7 @@
                             id="bedType">
                             <option value="">Select Bed Type</option>
                             @foreach ($bedtype as $type)
-                                <option value="{{ $type->id }}">{{ $type->name }}</option>
+                                <option value="{{ $type->id }}" {{ old('bed_type') == $type->id ? 'selected' : '' }}>{{ $type->name }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -346,32 +346,43 @@
                 width: '100%'
             });
 
+            var selectedBedId = "{{ old('bed', '') }}";
+
             // Bed Type change handler
             $('#bedType').change(function() {
                 var bedTypeId = $(this).val();
+                var bedSelect = $('#bed');
                 if (bedTypeId) {
+                    bedSelect.empty().append('<option value="">Loading beds...</option>');
                     $.ajax({
-                        url: '/admin/bed/allbeds/' + bedTypeId,
+                        url: "{{ url('admin/bed/allbeds') }}/" + bedTypeId,
                         type: 'GET',
                         success: function(response) {
-                            if (response.status === 'success') {
-                                var beds = response.data;
-                                var bedSelect = $('#bed');
-                                bedSelect.empty();
+                            bedSelect.empty();
+                            if (response.status === 'success' && response.data && response.data.length > 0) {
                                 bedSelect.append('<option value="">Select Bed</option>');
-                                $.each(beds, function(index, bed) {
-                                    bedSelect.append($('<option>', {
-                                        value: bed.id,
-                                        text: bed.name
-                                    }));
+                                $.each(response.data, function(index, bed) {
+                                    var isSelected = (selectedBedId && selectedBedId == bed.id) ? 'selected' : '';
+                                    bedSelect.append('<option value="' + bed.id + '" ' + isSelected + '>' + bed.name + '</option>');
                                 });
+                            } else {
+                                bedSelect.append('<option value="">No available beds in this bed type</option>');
                             }
+                        },
+                        error: function(xhr, status, error) {
+                            console.error('Failed to load beds:', error);
+                            bedSelect.empty().append('<option value="">Failed to load beds. Please reselect.</option>');
                         }
                     });
                 } else {
-                    $('#bed').empty().append('<option value="">Select Bed</option>');
+                    bedSelect.empty().append('<option value="">Select Bed</option>');
                 }
             });
+
+            // If bed type already selected on load (e.g. after validation error), trigger change
+            if ($('#bedType').val()) {
+                $('#bedType').trigger('change');
+            }
 
             // Patient change handler - REMOVED the case loading functionality
             // Now case field will remain as input box always

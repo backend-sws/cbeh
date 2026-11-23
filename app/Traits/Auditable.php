@@ -45,7 +45,32 @@ trait Auditable
     public function logAuditAction(string $action, string $description, ?array $old = null, ?array $new = null): ?AuditLog
     {
         $service = app(AuditLoggerService::class);
-        $module = property_exists($this, 'auditModule') ? $this->auditModule : class_basename($this);
+        $module = $this->getAuditModule();
         return $service->logManual($action, $module, $description, $this, $old, $new);
+    }
+
+    /**
+     * Get module name for auditing.
+     */
+    public function getAuditModule(): string
+    {
+        return (property_exists($this, 'auditModule') && !empty($this->auditModule))
+            ? $this->auditModule
+            : class_basename($this);
+    }
+
+    /**
+     * Get human-readable title for auditing.
+     */
+    public function getAuditTitle(): ?string
+    {
+        if (property_exists($this, 'auditTitleAttribute') && !empty($this->auditTitleAttribute)) {
+            $attr = $this->auditTitleAttribute;
+            $val = $this->{$attr} ?? null;
+            if (is_scalar($val) && !empty($val)) {
+                return (string) $val;
+            }
+        }
+        return null;
     }
 }

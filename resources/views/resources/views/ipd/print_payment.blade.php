@@ -2,6 +2,7 @@
 <html>
 
 <head>
+    <meta charset="UTF-8">
     <title>IPD Payment Receipt - #{{ $payment->id }}</title>
     <style>
         /* Base Settings */
@@ -222,7 +223,7 @@
             'uhid' => $uhid ?? null,
             'ipd_no' => $ipdPatient->ipd_no ?? null,
             'invoice_no' => $invoice ?? null,
-            'appointment_date' => now()->format('d-m-Y'),
+            'appointment_date' => $payment->payment_date ? \Carbon\Carbon::parse($payment->payment_date)->format('d-m-Y') : ($payment->created_at ? \Carbon\Carbon::parse($payment->created_at)->format('d-m-Y') : now()->format('d-m-Y')),
             'doa' => $ipdPatient->admission_date ? \Carbon\Carbon::parse($ipdPatient->admission_date)->format('d-m-Y h:i A') : null,
             'dod' => $ipdPatient->discharge_date ? \Carbon\Carbon::parse($ipdPatient->discharge_date)->format('d-m-Y h:i A') : (isset($ipdPatient->discharge->discharge_date) ? \Carbon\Carbon::parse($ipdPatient->discharge->discharge_date)->format('d-m-Y h:i A') : 'Not Discharged'),
             'bed_ward' => ($ipdPatient->bed->name ?? '') . ' - ' . ($ipdPatient->ward->name ?? ''),
@@ -259,7 +260,7 @@
         </table>
         
         <div style="margin-top: 10px; font-style: italic; background: #fff; padding: 5px; border-left: 3px solid #ccc;">
-            <strong>Amount in words:</strong> {{ amountToWords($payment->amount) }} Only.
+            <strong>Amount in words:</strong> {{ amountToWords($payment->amount) }}.
         </div>
         </div>
 
@@ -267,14 +268,14 @@
             <table class="summary-table">
                 <tr class="total-row">
                     <td style="border: none;">Amount Received:</td>
-                    <td style="border: none;">? {{ number_format($payment->amount, 2) }}</td>
+                    <td style="border: none;">₹ {{ number_format($payment->amount, 2) }}</td>
                 </tr>
                 
                 <tr><td colspan="2" style="padding:5px;"></td></tr>
 
                 {{-- <tr>
                     <td>Total Bill Amount (Charges):</td>
-                    <td>? {{ number_format($totalBillAmount, 2) }}</td>
+                    <td>₹ {{ number_format($totalBillAmount, 2) }}</td>
                 </tr>
                 <tr>
                     <td style="color: #dc2626; font-weight: bold;">Remaining Due Balance:</td>

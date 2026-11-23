@@ -14,28 +14,106 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use App\Models\User;
-
+use App\Models\IpdPatient;
 
 class BedController extends Controller
 {
 
     public function bedStatus()
     {
-        // Get all bed types with their beds and assigned beds with patient
+        // 1. Auto-sync: Release any bed_assigns whose IPD patient has been discharged
+        $dischargedIpdNos = IpdPatient::where(function ($q) {
+                $q->where('status', 0)->orWhereNotNull('discharge_date');
+            })
+            ->pluck('ipd_no')
+            ->filter();
+
+        if ($dischargedIpdNos->isNotEmpty()) {
+            DB::table('bed_assigns')
+                ->whereIn('ipd_no', $dischargedIpdNos)
+                ->where('status', 'assigned')
+                ->update([
+                    'status' => 'discharged',
+                    'discharged_date' => now(),
+                    'updated_at' => now(),
+                ]);
+        }
+
+        // 2. Auto-sync: Ensure all currently active IPD patients have their beds assigned in bed_assigns
+        $activeIpdPatients = IpdPatient::where('status', 1)
+            ->whereNull('discharge_date')
+            ->get();
+
+        foreach ($activeIpdPatients as $ipd) {
+            if (empty($ipd->bed)) {
+                continue;
+            }
+
+            $bedModel = Bed::where('id', $ipd->bed)->orWhere('name', $ipd->bed)->first();
+            if (!$bedModel) {
+                continue;
+            }
+
+            $existingAssign = DB::table('bed_assigns')
+                ->where('ipd_no', $ipd->ipd_no)
+                ->where('status', 'assigned')
+                ->first();
+
+            if ($existingAssign) {
+                if ($existingAssign->bed_id != $bedModel->id) {
+                    DB::table('bed_assigns')
+                        ->where('id', $existingAssign->id)
+                        ->update([
+                            'bed_id' => $bedModel->id,
+                            'updated_at' => now(),
+                        ]);
+                }
+            } else {
+                DB::table('bed_assigns')->insert([
+                    'patient_id' => $ipd->patient_id,
+                    'bed_id' => $bedModel->id,
+                    'case' => $ipd->case,
+                    'ipd_no' => $ipd->ipd_no,
+                    'assigned_date' => $ipd->admission_date ?? now(),
+                    'status' => 'assigned',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
+
+        // 3. Map active IPD patients by bed ID / bed name for instant fallback lookup
+        $activeIpdByBed = IpdPatient::with('patient')
+            ->where('status', 1)
+            ->whereNull('discharge_date')
+            ->get()
+            ->keyBy(function ($item) {
+                return (string) $item->bed;
+            });
+
+        // 4. Get all bed types with their beds and assigned beds with patient
         $bedTypes = BedType::with([
             'beds.bed_assigns' => function ($q) {
-                $q->where('status', 'assigned')->with('patient'); // load patient
+                $q->where('status', 'assigned')->with('patient');
             }
         ])->get();
 
         // Mark availability for each bed
         foreach ($bedTypes as $type) {
             foreach ($type->beds as $bed) {
-                $bed->is_available = $bed->bed_assigns->isEmpty();
+                $hasActiveAssign = $bed->bed_assigns->isNotEmpty();
+                $activeIpd = $activeIpdByBed->get((string) $bed->id) ?? $activeIpdByBed->get($bed->name);
 
-                // Optionally, you can attach patient info directly for easier access in the view
-                if (!$bed->is_available && $bed->bed_assigns->isNotEmpty()) {
-                    $bed->assigned_patient = $bed->bed_assigns->first()->patient ?? null;
+                $bed->is_available = !$hasActiveAssign && !$activeIpd;
+
+                if (!$bed->is_available) {
+                    if ($hasActiveAssign && $bed->bed_assigns->first()->patient) {
+                        $bed->assigned_patient = $bed->bed_assigns->first()->patient;
+                        $bed->assigned_date = $bed->bed_assigns->first()->assigned_date;
+                    } elseif ($activeIpd && $activeIpd->patient) {
+                        $bed->assigned_patient = $activeIpd->patient;
+                        $bed->assigned_date = $activeIpd->admission_date;
+                    }
                 }
             }
         }
@@ -372,7 +450,31 @@ class BedController extends Controller
                 return $query->where('bed_type_id', $bedtype_id);
             })
             ->whereDoesntHave('bed_assigns', function ($query) {
-                $query->where('status', 'assigned');
+                $query->where('status', 'assigned')
+                    ->whereNull('discharged_date')
+                    ->whereNotExists(function ($sub) {
+                        $sub->select(DB::raw(1))
+                            ->from('ipd_patients')
+                            ->whereColumn('ipd_patients.ipd_no', 'bed_assigns.ipd_no')
+                            ->where(function ($ipdQ) {
+                                $ipdQ->where('ipd_patients.status', 0)
+                                    ->orWhereNotNull('ipd_patients.discharge_date');
+                            });
+                    });
+            })
+            ->whereNotIn('id', function ($query) {
+                $query->select('bed')
+                    ->from('ipd_patients')
+                    ->where('status', 1)
+                    ->whereNull('discharge_date')
+                    ->whereNotNull('bed');
+            })
+            ->whereNotIn('name', function ($query) {
+                $query->select('bed')
+                    ->from('ipd_patients')
+                    ->where('status', 1)
+                    ->whereNull('discharge_date')
+                    ->whereNotNull('bed');
             })
             ->get();
 

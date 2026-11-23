@@ -138,19 +138,20 @@
                         
                       @if(!$bed->is_available && isset($bed->assigned_patient))
                             @php
-                                $admissionDate = $bed->bed_assigns->first()->assigned_date
-                                    ? \Carbon\Carbon::parse($bed->bed_assigns->first()->assigned_date)->format('M d, Y')
+                                $assignDateVal = $bed->assigned_date ?? ($bed->bed_assigns->isNotEmpty() ? $bed->bed_assigns->first()->assigned_date : null);
+                                $admissionDate = $assignDateVal
+                                    ? \Carbon\Carbon::parse($assignDateVal)->format('M d, Y')
                                     : 'Unknown';
+                                $patientObj = $bed->assigned_patient ?? ($bed->bed_assigns->isNotEmpty() ? $bed->bed_assigns->first()->patient : null);
                             @endphp
                             <div class="mt-2 pt-2 border-t border-gray-200 tooltip-container">
-                              
                                 <div class="tooltip-text">
                                     <p class="font-medium mb-1">Details</p>
-                                     <p><strong>Bed Name:</strong> {{ $bed->name }}</p>
-                                    <p><strong>Patient Name:</strong> {{ $bed->bed_assigns->first()->patient->name }}</p>
-                                    <p><strong>Phone:</strong> {{ $bed->bed_assigns->first()->patient->phone }}</p>
+                                    <p><strong>Bed Name:</strong> {{ $bed->name }}</p>
+                                    <p><strong>Patient Name:</strong> {{ $patientObj->name ?? 'N/A' }}</p>
+                                    <p><strong>Phone:</strong> {{ $patientObj->phone ?? 'N/A' }}</p>
                                     <p><strong>Admitted:</strong> {{ $admissionDate }}</p>
-                                    <p><strong>Gender:</strong> {{ $bed->bed_assigns->first()->patient->gender }}</p>
+                                    <p><strong>Gender:</strong> {{ $patientObj->gender ?? 'N/A' }}</p>
                                 </div>
                             </div>
                         @endif

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Request;
+use Illuminate\Support\Str;
 
 class AuditLoggerService
 {
@@ -29,9 +30,19 @@ class AuditLoggerService
     public function logModelEvent(string $action, Model $model): ?AuditLog
     {
         try {
+            $modelExcluded = [];
+            if (method_exists($model, 'getAuditExclude')) {
+                $modelExcluded = $model->getAuditExclude();
+            } else {
+                $val = $this->extractProperty($model, 'auditExclude');
+                if (is_array($val)) {
+                    $modelExcluded = $val;
+                }
+            }
+
             $excluded = array_merge(
                 $this->defaultExcludedAttributes,
-                property_exists($model, 'auditExclude') && is_array($model->auditExclude) ? $model->auditExclude : []
+                $modelExcluded
             );
 
             $oldValues = null;
@@ -158,10 +169,32 @@ class AuditLoggerService
     }
 
     /**
-     * Persist record to audit_logs table.
+     * Persist record to audit_logs table with column-length safeguards.
      */
     protected function persist(array $data): ?AuditLog
     {
+        if (isset($data['record_title']) && $data['record_title'] !== null) {
+            $data['record_title'] = Str::limit((string)$data['record_title'], 190, '...');
+        }
+        if (isset($data['module']) && $data['module'] !== null) {
+            $data['module'] = Str::limit((string)$data['module'], 95, '');
+        }
+        if (isset($data['action']) && $data['action'] !== null) {
+            $data['action'] = Str::limit((string)$data['action'], 50, '');
+        }
+        if (isset($data['auditable_id']) && $data['auditable_id'] !== null) {
+            $data['auditable_id'] = Str::limit((string)$data['auditable_id'], 95, '');
+        }
+        if (isset($data['user_name']) && $data['user_name'] !== null) {
+            $data['user_name'] = Str::limit((string)$data['user_name'], 190, '');
+        }
+        if (isset($data['user_role']) && $data['user_role'] !== null) {
+            $data['user_role'] = Str::limit((string)$data['user_role'], 190, '');
+        }
+        if (isset($data['method']) && $data['method'] !== null) {
+            $data['method'] = Str::limit((string)$data['method'], 10, '');
+        }
+
         return AuditLog::create($data);
     }
 
@@ -202,8 +235,16 @@ class AuditLoggerService
      */
     protected function resolveModule(Model $model): string
     {
-        if (property_exists($model, 'auditModule') && !empty($model->auditModule)) {
-            return $model->auditModule;
+        if (method_exists($model, 'getAuditModule')) {
+            $mod = $model->getAuditModule();
+            if (!empty($mod)) {
+                return (string)$mod;
+            }
+        }
+
+        $mod = $this->extractProperty($model, 'auditModule');
+        if (!empty($mod) && is_string($mod)) {
+            return $mod;
         }
 
         $className = class_basename($model);
@@ -249,23 +290,66 @@ class AuditLoggerService
     protected function resolveTitle(Model $model): string
     {
         if (method_exists($model, 'getAuditTitle')) {
-            return $model->getAuditTitle();
-        }
-
-        if (property_exists($model, 'auditTitleAttribute') && !empty($model->auditTitleAttribute)) {
-            $attr = $model->auditTitleAttribute;
-            if (!empty($model->{$attr})) {
-                return (string) $model->{$attr};
+            $custom = $model->getAuditTitle();
+            if (!empty($custom) && is_scalar($custom)) {
+                return Str::limit((string) $custom, 190, '...');
             }
         }
 
-        // Try standard identifying columns
-        foreach (['name', 'title', 'medicine', 'patient_name', 'bill_number', 'purchase_no', 'bill_no', 'case_id', 'ipd_id', 'opd_id', 'email'] as $col) {
+        $attr = $this->extractProperty($model, 'auditTitleAttribute');
+        if (!empty($attr) && is_string($attr) && !empty($model->{$attr})) {
+            $val = $model->{$attr};
+            if (is_scalar($val)) {
+                return Str::limit((string) $val, 190, '...');
+            }
+        }
+
+        // Try standard identifying columns (prioritize scalar columns over relations)
+        $candidates = [
+            'medicine_name',
+            'name',
+            'title',
+            'patient_name',
+            'bill_number',
+            'purchase_no',
+            'bill_no',
+            'case_id',
+            'ipd_id',
+            'opd_id',
+            'email',
+            'medicine',
+        ];
+
+        foreach ($candidates as $col) {
             if (!empty($model->{$col})) {
-                return (string) $model->{$col};
+                $val = $model->{$col};
+                if ($val instanceof Model) {
+                    $relatedTitle = $val->medicine_name ?? $val->name ?? $val->medicine ?? $val->title ?? ('#' . $val->getKey());
+                    return Str::limit((string) $relatedTitle, 190, '...');
+                } elseif (is_scalar($val)) {
+                    return Str::limit((string) $val, 190, '...');
+                }
             }
         }
 
         return '#' . $model->getKey();
+    }
+
+    /**
+     * Safely extract accessible or protected property from model using reflection.
+     */
+    protected function extractProperty(Model $model, string $propertyName)
+    {
+        try {
+            $ref = new \ReflectionClass($model);
+            if ($ref->hasProperty($propertyName)) {
+                $prop = $ref->getProperty($propertyName);
+                $prop->setAccessible(true);
+                return $prop->getValue($model);
+            }
+        } catch (\Throwable $e) {
+            // Ignore reflection errors
+        }
+        return null;
     }
 }

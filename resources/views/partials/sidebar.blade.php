@@ -85,32 +85,17 @@
             'icon' => '<i class="nav-icon fas fa-user-injured"></i>',
             'link' => route('admin.users.user_list', ['name' => 'Patient']),
             'is_active' =>
-                Request::is('admin/user/Patient') || Request::is('patient-cases/*') || Request::is('patient-cases'),
+                Request::is('admin/user/Patient*') || Request::is('patient-cases/*') || Request::is('patient-cases'),
             'permission' => 'users.user_list',
-            'submenu' => [
-                // [
-                //     'title' => 'Patient',
-                //     'link' => route('admin.users.user_list', ['name' => 'Patient']),
-                //     'is_active' =>
-                //        Request::is('admin/user/Patient') || Request::is('patient-cases/*') || Request::is('patient-cases'),
-                //     'permission' => 'users.user_list',
-                //     'icon' => '<i class="nav-icon fas fa-user-injured"></i>',
-                // ],
-                // [
-                //     'title' => 'Patient Case',
-                //     'link' => route('patient-cases.index'),
-                //     'is_active' => request()->is('patient-cases/*') || request()->is('patient-cases'),
-                //     'permission' => 'users.user_list',
-                //     'icon' => '<i class="nav-icon fas fa-procedures"></i>',
-                // ],
-                // [
-                //     'title' => 'Admission',
-                //     'link' => route('admin.admissions.index'),
-                //     'is_active' => request()->is('admin/admissions/*') || request()->is('admissions'),
-                //     'permission' => 'users.user_list',
-                //     'icon' => '<i class="nav-icon fas fa-hospital-user"></i>',
-                // ],
-            ],
+            'submenu' => [],
+        ],
+        [
+            'title' => 'Merge Patients',
+            'icon' => '<i class="nav-icon fas fa-code-branch"></i>',
+            'link' => route('admin.users.merge_view'),
+            'is_active' => Request::is('admin/patients-merge*'),
+            'permission' => 'users.user_list',
+            'submenu' => [],
         ],
         [
             'title' => 'Opd Patient',

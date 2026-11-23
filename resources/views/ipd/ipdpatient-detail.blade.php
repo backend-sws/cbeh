@@ -82,7 +82,7 @@
                                         alt="Patient Image" class="w-24 h-24 rounded-full border-4 border-white">
                                     <div>
                                         <h2 class="text-2xl font-bold">{{ $ipd_patient->patient->name }}</h2>
-                                        <p class="text-blue-100">UHID: {{ $patient->patient_unique_id ?? 'N/A' }}</p>
+                                        <p class="text-blue-100">UHID: {{ $patient->patient_unique_id ?? ($ipd_patient->patient->uhid ?? 'N/A') }}</p>
                                         <p class="text-blue-100">IPD No: {{ $ipd_patient->ipd_no ?? 'N/A' }}</p>
                                     </div>
                                 </div>

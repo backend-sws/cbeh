@@ -105,4 +105,14 @@ class IpdPatient extends Model
     {
         return $this->hasMany(\App\Models\IpdInvestigation::class, 'ipd_patient_id')->orderByDesc('id');
     }
+
+    public function getUhidAttribute()
+    {
+        return $this->patient?->uhid;
+    }
+
+    public function getPatientUniqueIdAttribute()
+    {
+        return $this->patient?->uhid;
+    }
 }

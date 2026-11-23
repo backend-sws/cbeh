@@ -58,7 +58,7 @@
                             @foreach ($patients as $patient)
                                 <option value="{{ $patient->id }}"
                                     {{ old('patient', $prefill['patient_id'] ?? '') == $patient->id ? 'selected' : '' }}>
-                                    {{ $patient->name }} ({{ $patient->uhid }})
+                                    {{ $patient->name }} | {{ $patient->phone ? $patient->phone : 'No Phone' }} | ({{ $patient->uhid ?? 'No UHID' }})
                                 </option>
                             @endforeach
                         </select>
@@ -332,9 +332,9 @@
             now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
             document.getElementById('admission_date').value = now.toISOString().slice(0, 16);
 
-            // Patient select2 for search by name or UHID
+            // Patient select2 for search by name, phone, or UHID
             $('#patient').select2({
-                placeholder: "Search by name or UHID",
+                placeholder: "Search by Name, Phone, or UHID",
                 allowClear: true,
                 width: '100%'
             });

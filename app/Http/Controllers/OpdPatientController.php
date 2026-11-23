@@ -64,12 +64,13 @@ class OpdPatientController extends Controller
     public function add_opd_patient()
     {
         $doctors = User::role('Doctor')->select('id', 'name', 'email')->get();
-        //   dd($doctors);
-        // Sare patients lao
-         $patients = User::role('Patient')->select('id', 'name', 'email')->orderBy('id', 'desc')->get();
+        // Sare patients with UHID and Phone
+        $patients = User::role('Patient')
+            ->leftJoin('patients', 'users.id', '=', 'patients.user_id')
+            ->select('users.id', 'users.name', 'users.phone', 'patients.patient_unique_id as uhid')
+            ->orderBy('users.id', 'desc')
+            ->get();
 
-
-        // dd($patients);
         return view('opd.new-opdpatient', compact('patients', 'doctors'));
     }
     public function edit_ipd_patient($id)
@@ -562,24 +563,30 @@ class OpdPatientController extends Controller
     {
         $term = $request->input('term');
 
-        // Join users & patients table for UHID
+        // Join users & patients table for UHID & Phone
         $results = \DB::table('users')
             ->leftJoin('patients', 'users.id', '=', 'patients.user_id')
-            ->where('users.role', 'Patient') // ya aapke role system ke hisab se
-            ->where(function ($query) use ($term) {
-                $query->where('users.name', 'like', "%{$term}%")
-                    ->orWhere('patients.patient_unique_id', 'like', "%{$term}%");
+            ->where('users.role', 'Patient')
+            ->when($term, function ($query) use ($term) {
+                $query->where(function ($q) use ($term) {
+                    $q->where('users.name', 'like', "%{$term}%")
+                      ->orWhere('users.phone', 'like', "%{$term}%")
+                      ->orWhere('patients.patient_unique_id', 'like', "%{$term}%");
+                });
             })
-            ->select('users.id', 'users.name', 'patients.patient_unique_id')
-            ->orderBy('id', 'desc')
+            ->select('users.id', 'users.name', 'users.phone', 'patients.patient_unique_id')
+            ->orderBy('users.id', 'desc')
+            ->limit(40)
             ->get();
 
         // Format for Select2
         $data = [];
         foreach ($results as $row) {
+            $phoneStr = !empty($row->phone) ? $row->phone : 'No Phone';
+            $uhidStr = !empty($row->patient_unique_id) ? $row->patient_unique_id : 'No UHID';
             $data[] = [
                 'id' => $row->id,
-                'name' => $row->name . ' (' . ($row->patient_unique_id ?? 'N/A') . ')'
+                'name' => "{$row->name} | {$phoneStr} | {$uhidStr}"
             ];
         }
 

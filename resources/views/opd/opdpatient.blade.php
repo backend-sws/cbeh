@@ -118,7 +118,7 @@
                                     </a>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-center">
-                                    <div class="text-gray-500">{{ $patient->patient_unique_id ?? 'N/A' }}</div>
+                                    <div class="text-gray-500 font-medium">{{ $patient->patient_unique_id ?? ($patient->patient->uhid ?? 'N/A') }}</div>
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="max-w-[180px]">

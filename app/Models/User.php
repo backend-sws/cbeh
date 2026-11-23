@@ -89,7 +89,17 @@ class User extends Authenticatable
     }
 
     public function patientProfile()
-{
-    return $this->hasOne(\App\Models\Patient::class, 'user_id');
-}
+    {
+        return $this->hasOne(\App\Models\Patient::class, 'user_id');
+    }
+
+    public function getUhidAttribute($value)
+    {
+        return $value ?: ($this->patientProfile?->patient_unique_id ?? null);
+    }
+
+    public function getPatientUniqueIdAttribute()
+    {
+        return $this->uhid;
+    }
 }

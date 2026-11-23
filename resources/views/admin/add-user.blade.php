@@ -52,6 +52,34 @@
                 <!-- Form Container -->
                 <div class="p-6">
                     <div class="msg-container mb-6"></div>
+
+                    @if ($name === 'Patient')
+                        {{-- Realtime Duplicate Patient Prevention Alert --}}
+                        <div id="potential_patient_matches_alert" class="hidden mb-6 rounded-xl border p-5 shadow-sm transition-all duration-200">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="flex items-center gap-3">
+                                    <div id="alert_icon_container" class="flex-shrink-0"></div>
+                                    <div>
+                                        <h4 id="alert_heading" class="text-base font-bold"></h4>
+                                        <p id="alert_subheading" class="text-xs text-gray-600 mt-0.5"></p>
+                                    </div>
+                                </div>
+                                <button type="button" id="btn_dismiss_alert" class="text-xs text-gray-500 hover:text-gray-800 bg-white/80 border border-gray-300 rounded px-2.5 py-1 flex items-center shadow-2xs">
+                                    <i class="fas fa-times mr-1"></i> Dismiss
+                                </button>
+                            </div>
+
+                            <div id="potential_matches_cards" class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+                                {{-- Dynamically populated via AJAX --}}
+                            </div>
+
+                            <div class="mt-4 pt-3 border-t border-gray-200/60 flex flex-col sm:flex-row justify-between items-start sm:items-center text-xs text-gray-600 gap-2">
+                                <span><i class="fas fa-lightbulb text-amber-500 mr-1"></i> <strong>Hospital Tip:</strong> If this patient is returning for a visit, click <strong>"Go to OPD"</strong> or <strong>"Admit IPD"</strong> to use their existing UHID.</span>
+                                <span class="text-gray-400 italic">If this is a completely different individual, dismiss and proceed with registration.</span>
+                            </div>
+                        </div>
+                    @endif
+
                     <form class="form-class" id="user_add" enctype="multipart/form-data" method="post"
                         action="{{ route('admin.users.add_save', $name) }}">
                         @csrf
@@ -403,6 +431,134 @@
 @push('js')
     <script src="{{ asset('assets/js/jquery-3.6.0.min.js') }}"></script>
     <script src="{{ asset('assets/js/jquery.validate.min.js') }}"></script>
+    @if ($name === 'Patient')
+    <script>
+        $(document).ready(function() {
+            let matchDebounceTimer = null;
+            let userDismissed = false;
+
+            $('#btn_dismiss_alert').on('click', function() {
+                userDismissed = true;
+                $('#potential_patient_matches_alert').slideUp(200);
+            });
+
+            function performDuplicateCheck() {
+                let name = $('#name').val() ? $('#name').val().trim() : '';
+                let phone = $('#phone').val() ? $('#phone').val().trim() : '';
+                let age = $('#age').val() ? $('#age').val().trim() : '';
+                let address = $('#address').val() ? $('#address').val().trim() : '';
+                let gender = $('input[name="gender"]:checked').val() || '';
+
+                // Only search if name has >= 3 chars OR phone has >= 6 digits
+                if ((!name || name.length < 3) && (!phone || phone.length < 6 || phone === '0000000000')) {
+                    $('#potential_patient_matches_alert').slideUp(200);
+                    return;
+                }
+
+                $.get("{{ route('admin.users.check_potential_matches') }}", {
+                    name: name,
+                    phone: phone,
+                    age: age,
+                    address: address,
+                    gender: gender
+                }, function(res) {
+                    if (res.has_matches && res.matches.length > 0) {
+                        let isHigh = res.high_risk;
+                        let alertBox = $('#potential_patient_matches_alert');
+
+                        // Set styling based on risk severity
+                        if (isHigh) {
+                            alertBox.removeClass('border-amber-300 bg-amber-50/50').addClass('border-red-400 bg-red-50/70');
+                            $('#alert_icon_container').html('<i class="fas fa-exclamation-triangle text-red-600 text-3xl"></i>');
+                            $('#alert_heading').html('<span class="text-red-900 font-bold">⚠️ Warning: High Probability Existing Patient Found!</span>');
+                            $('#alert_subheading').text('A registered patient profile with matching credentials already exists in the hospital database. Please verify before creating a new duplicate UHID:');
+                        } else {
+                            alertBox.removeClass('border-red-400 bg-red-50/70').addClass('border-amber-300 bg-amber-50/60');
+                            $('#alert_icon_container').html('<i class="fas fa-info-circle text-amber-600 text-3xl"></i>');
+                            $('#alert_heading').html('<span class="text-amber-900 font-bold">ℹ️ Potential Matching Patient Record(s) Found</span>');
+                            $('#alert_subheading').text('Possible matching patient profiles found by name, demographics, or contact number:');
+                        }
+
+                        let cardsHtml = '';
+                        res.matches.forEach(function(m) {
+                            let opdUrl = "{{ route('admin.opd.add') }}";
+                            let ipdUrl = "{{ route('admin.ipd.add') }}?patient_id=" + m.id + "&uhid=" + encodeURIComponent(m.uhid || '');
+
+                            let matchBadge = m.is_high
+                                ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-red-100 text-red-800 border border-red-200">${m.reason}</span>`
+                                : `<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-amber-100 text-amber-800 border border-amber-200">${m.reason}</span>`;
+
+                            cardsHtml += `
+                                <div class="p-3.5 bg-white rounded-lg border ${m.is_high ? 'border-red-200 ring-1 ring-red-100' : 'border-amber-200'} shadow-2xs flex flex-col justify-between">
+                                    <div>
+                                        <div class="flex flex-wrap justify-between items-start gap-1 pb-1.5 border-b border-gray-100">
+                                            <div>
+                                                <span class="font-bold text-gray-900 text-sm">${m.name}</span>
+                                                <span class="ml-1.5 px-2 py-0.5 rounded text-xs font-bold bg-purple-100 text-purple-800 font-mono">${m.uhid}</span>
+                                            </div>
+                                            ${matchBadge}
+                                        </div>
+                                        <div class="text-xs text-gray-600 mt-2 space-y-0.5">
+                                            <div class="flex flex-wrap gap-x-2">
+                                                <span><strong>Gender/Age:</strong> ${m.gender || 'N/A'}${m.age ? ', ' + m.age + ' yrs' : ''}</span>
+                                                <span>• <strong>Phone:</strong> ${m.phone}</span>
+                                            </div>
+                                            ${m.address ? `<div class="truncate text-gray-500"><strong>Address:</strong> ${m.address}</div>` : ''}
+                                        </div>
+                                        <div class="text-[11px] text-gray-500 mt-2 pt-1.5 border-t border-gray-100 flex justify-between">
+                                            <span>Registered: ${m.created_at}</span>
+                                            <span class="font-semibold text-gray-700">Visits: OPD (${m.opd_count}) | IPD (${m.ipd_count})</span>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3 pt-2 border-t border-gray-100 flex items-center justify-end gap-2">
+                                        <a href="${opdUrl}" class="inline-flex items-center px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold shadow-2xs transition-colors">
+                                            <i class="fas fa-stethoscope mr-1"></i> Go to OPD
+                                        </a>
+                                        <a href="${ipdUrl}" class="inline-flex items-center px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-semibold shadow-2xs transition-colors">
+                                            <i class="fas fa-procedures mr-1"></i> Admit IPD
+                                        </a>
+                                    </div>
+                                </div>
+                            `;
+                        });
+
+                        $('#potential_matches_cards').html(cardsHtml);
+
+                        if (!userDismissed) {
+                            alertBox.slideDown(250);
+                        }
+                    } else {
+                        $('#potential_patient_matches_alert').slideUp(200);
+                    }
+                }).fail(function() {
+                    $('#potential_patient_matches_alert').slideUp(200);
+                });
+            }
+
+            // Realtime triggers with debounce
+            $('#name, #phone, #age, #address').on('input paste keyup change', function() {
+                userDismissed = false; // reset dismiss on new user input
+                clearTimeout(matchDebounceTimer);
+                matchDebounceTimer = setTimeout(function() {
+                    performDuplicateCheck();
+                }, 350);
+            });
+
+            $('input[name="gender"]').on('change', function() {
+                userDismissed = false;
+                clearTimeout(matchDebounceTimer);
+                matchDebounceTimer = setTimeout(function() {
+                    performDuplicateCheck();
+                }, 350);
+            });
+
+            // Initial trigger if values pre-filled
+            if ($('#name').val() || $('#phone').val()) {
+                performDuplicateCheck();
+            }
+        });
+    </script>
+    @endif
     <!--<script src="{{ asset('assets/js/user.js') }}"></script>-->
     {{-- <script>
     // Auto-calculate age from DOB

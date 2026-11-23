@@ -86,4 +86,14 @@ class OpdPatient extends Model
     {
         return $this->hasMany(\App\Models\OpdInvestigation::class, 'opd_patient_id')->orderByDesc('id');
     }
+
+    public function getPatientUniqueIdAttribute($value)
+    {
+        return $value ?: ($this->patient?->uhid ?? null);
+    }
+
+    public function getUhidAttribute()
+    {
+        return $this->patient_unique_id ?: ($this->patient?->uhid ?? null);
+    }
 }

@@ -53,9 +53,9 @@
                             <select name="patient_id" id="patient_id"
                                 class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-main-color focus:border-main-color shadow-sm"
                                 required>
-                                <option value="">Search by Name or UHID</option>
+                                <option value="">Search by Name, Phone, or UHID</option>
                                 @foreach ($patients as $patient)
-                                    <option value="{{ $patient->id }}">{{ $patient->name }}</option>
+                                    <option value="{{ $patient->id }}">{{ $patient->name }} | {{ $patient->phone ? $patient->phone : 'No Phone' }} | {{ $patient->uhid ?? 'No UHID' }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -458,7 +458,7 @@
         $(document).ready(function() {
             // Initialize Select2 for patient search
             $('#patient_id').select2({
-                placeholder: 'Search by Name or UHID',
+                placeholder: 'Search by Name, Phone, or UHID',
                 allowClear: true,
                 width: '100%',
                 ajax: {

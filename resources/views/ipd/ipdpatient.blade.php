@@ -164,7 +164,7 @@
                                                 {{ $patient->ipd_no }}
                                             </a>
                                             <span class="text-xs text-gray-500 font-medium">
-                                                UHID: {{ $patient->patient->patient_unique_id ?? 'N/A' }}
+                                                UHID: {{ $patient->patient->uhid ?? ($patient->patient->patientProfile->patient_unique_id ?? 'N/A') }}
                                             </span>
                                         </div>
                                     </td>

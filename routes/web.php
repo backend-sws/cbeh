@@ -70,6 +70,12 @@ Route::prefix('admin')->middleware(['auth', 'verified', CheckPermission::class])
         Route::get('/user-edit/{name}/{id}', 'edit_user')->name('edit');
         Route::post('/user-edit/{name}/{id}', 'edit_user_save')->name('edit_save');
         Route::delete('/user/delete/{id}', 'delete_user')->name('delete');
+        Route::get('/patient/check-phone', 'check_phone')->name('check_phone');
+        Route::get('/patient/check-potential-matches', 'check_potential_matches')->name('check_potential_matches');
+        Route::get('/patient/{id}/history', 'patient_history')->name('patient_history');
+        Route::get('/patients-merge', 'merge_patients_view')->name('merge_view');
+        Route::get('/patients-merge/preview', 'merge_patients_preview')->name('merge_preview');
+        Route::post('/patients-merge', 'merge_patients_action')->name('merge_action');
     });
 
     Route::controller(CollectionLogsController::class)->prefix('collection/logs')->name('admin.collection.')->group(function () {

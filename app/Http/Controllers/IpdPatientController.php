@@ -48,7 +48,7 @@ class IpdPatientController extends Controller
     // ------------------------------------------
 
     // Query builder
-    $query = IpdPatient::with('doctor', 'patient', 'beds', 'charges', 'payments');
+    $query = IpdPatient::with('doctor', 'patient.patientProfile', 'beds', 'charges', 'payments');
 
     // 1. Search Logic
     if ($search) {
@@ -136,10 +136,10 @@ class IpdPatientController extends Controller
     public function add_ipd_patient(Request $request)
     {
         $doctors = User::role('Doctor')->select('id', 'name', 'email')->get();
-        // Patient ke saath UHID bhi join karen
+        // Patient ke saath UHID aur phone bhi join karen
         $patients = User::role('Patient')
             ->leftJoin('patients', 'users.id', '=', 'patients.user_id')
-            ->select('users.id', 'users.name', 'users.email', 'patients.patient_unique_id as uhid')->orderBy('id', 'desc')
+            ->select('users.id', 'users.name', 'users.email', 'users.phone', 'patients.patient_unique_id as uhid')->orderBy('id', 'desc')
             ->get();
         $ipdno = $this->generateIpdNo(); // <-- yahan par function call karein
         $bedtype = BedType::select('id', 'name')->get();

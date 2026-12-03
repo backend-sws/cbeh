@@ -11,7 +11,26 @@
 
 @section('content')
 <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-sm border p-6 mt-6">
-    <h2 class="text-xl font-bold text-gray-800 mb-6 border-b pb-2">Generate Death Certificate</h2>
+    <div class="flex justify-between items-center mb-6 border-b pb-4">
+        <h2 class="text-xl font-bold text-gray-800">Generate Death Certificate</h2>
+        <a href="{{ route('admin.death_report.index') }}" class="px-3 py-1.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 text-xs font-semibold flex items-center shadow-xs">
+            <i class="ph ph-arrow-left mr-1.5"></i> Back to List
+        </a>
+    </div>
+
+    {{-- Validation Errors --}}
+    @if ($errors->any())
+        <div class="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 shadow-sm text-sm">
+            <div class="flex items-center font-bold mb-1">
+                <i class="ph ph-warning-circle text-red-500 text-lg mr-2"></i> Please correct the errors below:
+            </div>
+            <ul class="list-disc pl-6">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     <form action="{{ route('admin.death_report.store') }}" method="POST">
         @csrf

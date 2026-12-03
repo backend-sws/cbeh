@@ -618,6 +618,9 @@ Route::prefix('admin')->middleware(['auth', 'verified', CheckPermission::class])
         Route::get('/', [BirthReportController::class, 'index'])->name('index');
         Route::get('/create', [BirthReportController::class, 'create'])->name('create');
         Route::post('/store', [BirthReportController::class, 'store'])->name('store');
+        Route::get('/{id}/edit', [BirthReportController::class, 'edit'])->name('edit');
+        Route::put('/{id}', [BirthReportController::class, 'update'])->name('update');
+        Route::delete('/{id}', [BirthReportController::class, 'destroy'])->name('destroy');
         Route::get('/print/{id}', [BirthReportController::class, 'print'])->name('print');
     });
 
@@ -625,6 +628,9 @@ Route::prefix('admin')->middleware(['auth', 'verified', CheckPermission::class])
         Route::get('/', [DeathReportController::class, 'index'])->name('index');
         Route::get('/create', [DeathReportController::class, 'create'])->name('create');
         Route::post('/store', [DeathReportController::class, 'store'])->name('store');
+        Route::get('/{id}/edit', [DeathReportController::class, 'edit'])->name('edit');
+        Route::put('/{id}', [DeathReportController::class, 'update'])->name('update');
+        Route::delete('/{id}', [DeathReportController::class, 'destroy'])->name('destroy');
         Route::get('/print/{id}', [DeathReportController::class, 'print'])->name('print');
     });
 

@@ -60,7 +60,57 @@ class DeathReportController extends Controller
         return redirect()->route('admin.death_report.index')->with('success', 'Death Certificate Generated Successfully');
     }
 
-    // 4. Print
+    // 4. Show Edit Form
+    public function edit($id)
+    {
+        $report = DeathReport::findOrFail($id);
+        $patients = IpdPatient::with('patient')->orderBy('id', 'desc')->get();
+        return view('death_report.edit', compact('report', 'patients'));
+    }
+
+    // 5. Update Record
+    public function update(Request $request, $id)
+    {
+        $report = DeathReport::findOrFail($id);
+
+        $request->validate([
+            'ipd_patient_id' => 'nullable|exists:ipd_patients,id',
+            'reg_no' => 'required|string|unique:death_reports,reg_no,' . $id,
+            'patient_name' => 'required|string|max:255',
+            'gender' => 'required|in:Male,Female,Other',
+            'death_date' => 'required|date',
+            'death_time' => 'required',
+            'cause_of_death' => 'required|string|max:255',
+            'address' => 'nullable|string',
+        ]);
+
+        $report->update([
+            'ipd_patient_id' => $request->ipd_patient_id,
+            'reg_no' => $request->reg_no,
+            'patient_name' => $request->patient_name,
+            'gender' => $request->gender,
+            'death_date' => $request->death_date,
+            'death_time' => $request->death_time,
+            'cause_of_death' => $request->cause_of_death,
+            'address' => $request->address,
+        ]);
+
+        return redirect()->route('admin.death_report.index')
+            ->with('success', 'Death Certificate Updated Successfully. Reg No: ' . $report->reg_no);
+    }
+
+    // 6. Delete Record
+    public function destroy($id)
+    {
+        $report = DeathReport::findOrFail($id);
+        $regNo = $report->reg_no;
+        $report->delete();
+
+        return redirect()->route('admin.death_report.index')
+            ->with('success', 'Death Certificate (' . $regNo . ') Deleted Successfully.');
+    }
+
+    // 7. Print
     public function print($id)
     {
         $death = DeathReport::findOrFail($id);

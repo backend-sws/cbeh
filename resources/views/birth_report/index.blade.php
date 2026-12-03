@@ -4,6 +4,20 @@
 @section('content')
 <div class="p-6 bg-gray-50 min-h-screen font-sans">
     
+    {{-- Flash Messages --}}
+    @if (session('success'))
+        <div class="mb-6 px-4 py-3 rounded-lg bg-green-50 text-green-800 border border-green-200 flex items-center shadow-sm text-sm">
+            <i class="ph ph-check-circle text-green-600 text-lg mr-2 flex-shrink-0"></i>
+            {{ session('success') }}
+        </div>
+    @endif
+    @if (session('error'))
+        <div class="mb-6 px-4 py-3 rounded-lg bg-red-50 text-red-800 border border-red-200 flex items-center shadow-sm text-sm">
+            <i class="ph ph-warning-circle text-red-600 text-lg mr-2 flex-shrink-0"></i>
+            {{ session('error') }}
+        </div>
+    @endif
+
     {{-- Header Section --}}
     <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
         <div>
@@ -116,10 +130,23 @@
 
                             {{-- Action --}}
                             <td class="px-6 py-4 whitespace-nowrap text-center">
-                                <a href="{{ route('admin.birth_report.print', $rpt->id) }}" target="_blank" 
-                                   class="inline-flex items-center px-3 py-1.5 bg-white border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 hover:text-blue-600 transition-colors shadow-sm">
-                                    <i class="ph ph-printer text-lg mr-1.5"></i> Print
-                                </a>
+                                <div class="flex items-center justify-center gap-1.5">
+                                    <a href="{{ route('admin.birth_report.print', $rpt->id) }}" target="_blank" 
+                                       class="inline-flex items-center px-2.5 py-1.5 bg-white border border-gray-300 text-gray-700 text-xs font-semibold rounded-lg hover:bg-gray-50 hover:text-blue-600 transition-colors shadow-2xs" title="Print Certificate">
+                                        <i class="ph ph-printer text-base mr-1"></i> Print
+                                    </a>
+                                    <a href="{{ route('admin.birth_report.edit', $rpt->id) }}" 
+                                       class="inline-flex items-center px-2.5 py-1.5 bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold rounded-lg hover:bg-amber-100 hover:text-amber-800 transition-colors shadow-2xs" title="Edit / Correct Certificate">
+                                        <i class="ph ph-pencil-simple text-base mr-1"></i> Edit
+                                    </a>
+                                    <form action="{{ route('admin.birth_report.destroy', $rpt->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this birth certificate?')" class="inline-block">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="inline-flex items-center px-2 py-1.5 bg-red-50 border border-red-200 text-red-600 text-xs font-semibold rounded-lg hover:bg-red-100 hover:text-red-700 transition-colors shadow-2xs" title="Delete Certificate">
+                                            <i class="ph ph-trash text-base"></i>
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty

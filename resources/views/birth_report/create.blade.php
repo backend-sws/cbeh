@@ -15,6 +15,20 @@
         </a>
     </div>
 
+    {{-- Validation Errors --}}
+    @if ($errors->any())
+        <div class="max-w-5xl mx-auto mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 shadow-sm">
+            <div class="flex items-center font-bold mb-1">
+                <i class="ph ph-warning-circle text-red-500 text-lg mr-2"></i> Please correct the errors below:
+            </div>
+            <ul class="list-disc pl-6 text-sm">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <div class="max-w-5xl mx-auto bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         
         <div class="bg-gradient-to-r from-blue-600 to-indigo-700 px-6 py-4 border-b border-blue-800">

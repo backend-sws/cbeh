@@ -85,7 +85,62 @@ class BirthReportController extends Controller
         return redirect()->route('admin.birth_report.index')
             ->with('success', 'Birth Certificate Generated Successfully. Reg No: ' . $regNo);
     }
-    // 4. Print Certificate
+
+    // 4. Show Edit Form
+    public function edit($id)
+    {
+        $report = BirthReport::findOrFail($id);
+        $patients = IpdPatient::with('patient')->orderBy('id', 'desc')->get();
+        return view('birth_report.edit', compact('report', 'patients'));
+    }
+
+    // 5. Update Record
+    public function update(Request $request, $id)
+    {
+        $report = BirthReport::findOrFail($id);
+
+        $request->validate([
+            'ipd_patient_id' => 'nullable|exists:ipd_patients,id',
+            'reg_no' => 'required|string|unique:birth_reports,reg_no,' . $id,
+            'birth_date' => 'required|date',
+            'birth_time' => 'required',
+            'gender' => 'required|in:Male,Female,Other',
+            'mother_name' => 'required|string|max:255',
+            'father_name' => 'required|string|max:255',
+            'child_name' => 'nullable|string|max:255',
+            'weight' => 'nullable|string|max:50',
+            'address' => 'nullable|string',
+        ]);
+
+        $report->update([
+            'ipd_patient_id' => $request->ipd_patient_id,
+            'reg_no' => $request->reg_no,
+            'child_name' => $request->child_name,
+            'gender' => $request->gender,
+            'birth_date' => $request->birth_date,
+            'birth_time' => $request->birth_time,
+            'weight' => $request->weight,
+            'mother_name' => $request->mother_name,
+            'father_name' => $request->father_name,
+            'address' => $request->address,
+        ]);
+
+        return redirect()->route('admin.birth_report.index')
+            ->with('success', 'Birth Certificate Updated Successfully. Reg No: ' . $report->reg_no);
+    }
+
+    // 6. Delete Record
+    public function destroy($id)
+    {
+        $report = BirthReport::findOrFail($id);
+        $regNo = $report->reg_no;
+        $report->delete();
+
+        return redirect()->route('admin.birth_report.index')
+            ->with('success', 'Birth Certificate (' . $regNo . ') Deleted Successfully.');
+    }
+
+    // 7. Print Certificate
     public function print($id)
     {
         $birth = BirthReport::findOrFail($id);

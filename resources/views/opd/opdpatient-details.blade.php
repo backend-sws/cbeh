@@ -758,7 +758,7 @@
                                                 <th class="px-4 py-2">OPD No</th>
                                                 <th class="px-4 py-2">Patient Name</th>
                                                 <th class="px-4 py-2">Doctor Name</th>
-                                                <th class="px-4 py-2">Created On</th>
+                                                <th class="px-4 py-2">Prescription Date</th>
                                                 <th class="px-4 py-2 text-center">Action</th>
                                             </tr>
                                         </thead>
@@ -770,7 +770,8 @@
                                                     <td class="px-4 py-2">{{ $opd_patient->patient->name ?? '' }}</td>
                                                     <td class="px-4 py-2">{{ $opd_patient->doctor->name ?? '' }}</td>
                                                     <td class="px-4 py-2">
-                                                        {{ \Carbon\Carbon::parse($pres->created_at)->format('jS M, Y h:i A') }}
+                                                        <div class="font-medium text-gray-800">{{ \Carbon\Carbon::parse($pres->prescription_date ?? $pres->created_at)->format('d-m-Y') }}</div>
+                                                        <div class="text-xs text-gray-400">Created: {{ \Carbon\Carbon::parse($pres->created_at)->format('jS M, Y h:i A') }}</div>
                                                     </td>
                                                     <td class="px-4 py-2 text-center">
                                                         <a href="{{ route('opd.prescriptions.pdf', $pres->id) }}"
@@ -1240,7 +1241,7 @@
                             document.getElementById('previewGender').innerText = "{{ $opd_patient->patient->gender ?? '' }}";
                             // document.getElementById('previewAge').innerText = "{{ $opd_patient->patient->age ?? '' }}";
                             document.getElementById('previewAppointmentDate').innerText =
-                                "{{ \Carbon\Carbon::parse($opd_patient->appointment_date)->format('jS M, Y h:i A') }}";
+                                data.prescription_date ? new Date(data.prescription_date + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : "{{ \Carbon\Carbon::parse($opd_patient->appointment_date)->format('jS M, Y h:i A') }}";
                             document.getElementById('previewHeaderNote').innerText = data.headernotes || '--';
                             document.getElementById('previewFooterNote').innerText = data.footernotes || '--';
                             document.getElementById('prescriptionPdfBtn').href = "{{ url('admin/opd/prescriptions') }}/" +
@@ -1717,6 +1718,7 @@
                 function openPrescriptionModal() {
                     document.getElementById('prescriptionModalTitle').innerText = 'Add Prescription';
                     document.getElementById('prescriptionForm').reset();
+                    document.getElementById('prescription_date').value = "{{ date('Y-m-d') }}";
                     document.getElementById('prescriptionForm').action = "{{ route('opd.prescriptions.store') }}";
                     document.getElementById('prescription_method').value = "POST";
                     document.getElementById('prescription_id').value = "";

@@ -218,13 +218,20 @@ class PrescriptionOpdController extends Controller
 
     public function pdf(Prescription $prescription)
     {
-        $prescription->load('medicines.medicine');
+        $prescription->load('medicines.medicine', 'patient', 'doctor');
+
+        $targetDate = $prescription->prescription_date
+            ? \Carbon\Carbon::parse($prescription->prescription_date)->format('Y-m-d')
+            : ($prescription->created_at
+                ? \Carbon\Carbon::parse($prescription->created_at)->format('Y-m-d')
+                : now()->format('Y-m-d'));
 
         // Get the OPD visit for this prescription (closest appointment_date on or before prescription_date)
         $opd_patient = OpdPatient::with(['patient', 'doctor'])
             ->where('patient_id', $prescription->patient_id)
-            ->where('appointment_date', '<=', $prescription->prescription_date . ' 23:59:59')
+            ->where('appointment_date', '<=', $targetDate . ' 23:59:59')
             ->orderByDesc('appointment_date')
+            ->orderByDesc('id')
             ->first();
 
         // Fallback: just get the latest OPD visit if no exact date match
@@ -240,7 +247,7 @@ class PrescriptionOpdController extends Controller
         $visit_vitals = null;
         if ($opd_patient) {
             $visit_vitals = PatientVital::where('opd_patient_id', $opd_patient->id)
-                ->where('recorded_at', '<=', $prescription->prescription_date . ' 23:59:59')
+                ->where('recorded_at', '<=', $targetDate . ' 23:59:59')
                 ->orderByDesc('recorded_at')
                 ->first();
         }

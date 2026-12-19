@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>Prescription - {{ $opd_patient->opd_no }}</title>
+    <title>Prescription - {{ $opd_patient->opd_no ?? 'OPD' }}</title>
     <style>
         /* Base Settings */
         html,
@@ -227,15 +227,24 @@
         <div style="margin-top:{{ $m['patient_info']['top'] ?? 0 }}px; margin-left:{{ $m['patient_info']['left'] ?? 0 }}px; margin-right:{{ $m['patient_info']['right'] ?? 0 }}px; margin-bottom:{{ $m['patient_info']['bottom'] ?? 0 }}px;">
         <div class="section-title" style="margin-top: 5px;">Patient Information</div>
         <div class="patient-info-box">
+                    @php
+                        $prescriptionDate = $prescription->prescription_date
+                            ? \Carbon\Carbon::parse($prescription->prescription_date)->format('d-m-Y')
+                            : (!empty($prescription->created_at)
+                                ? \Carbon\Carbon::parse($prescription->created_at)->format('d-m-Y')
+                                : (!empty($opd_patient->appointment_date)
+                                    ? \Carbon\Carbon::parse($opd_patient->appointment_date)->format('d-m-Y')
+                                    : null));
+                    @endphp
                     @include('components.pdf-patient-info', [
             'docKey' => 'opd_prescription',
-            'patient' => $opd_patient->patient ?? null,
+            'patient' => $prescription->patient ?? ($opd_patient->patient ?? null),
             'uhid' => $uhid ?? null,
             'ipd_no' => $opd_patient->opd_no ?? null,
             'invoice_no' => $opd_patient->invoice_no ?? null,
-            'appointment_date' => $opd_patient->appointment_date ? \Carbon\Carbon::parse($opd_patient->appointment_date)->format('d-m-Y') : null,
-            'doctor_name' => $opd_patient->doctor->name ?? null,
-            'department_name' => $opd_patient->doctor->department->name ?? null,
+            'appointment_date' => $prescriptionDate,
+            'doctor_name' => $prescription->doctor->name ?? ($opd_patient->doctor->name ?? null),
+            'department_name' => $prescription->doctor->department->name ?? ($opd_patient->doctor->department->name ?? null),
         ])
         </div>
         </div>
